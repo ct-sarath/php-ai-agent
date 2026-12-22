@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export default function App() {
   const [message, setMessage] = useState('');
@@ -92,7 +94,7 @@ export default function App() {
   return <main className="page">
     <header><div className="logo">AI</div><div><h1>AI Assistant</h1></div></header>
     <section className="conversation">
-      {messages.length === 0 && <div className="welcome"><h2>How can I help?</h2><p>Ask a question. The assistant can use your MCP tools when needed.</p></div>}
+      {messages.length === 0 && <div className="welcome"><h2>How can I help?</h2><p>Ask a question.</p></div>}
       {messages.map((item, index) => <article className={`message ${item.role}`} key={index}>
         <div className="role">{item.role === 'user' ? 'You' : 'Assistant'}</div>
         {item.activities?.length > 0 && <details className="activities" open={busy && index === messages.length - 1}>
@@ -102,7 +104,14 @@ export default function App() {
             <div><strong>{activity.title}</strong><p>{activity.description}</p></div>
           </div>)}
         </details>}
-        {item.text && <div className="answer">{item.text}</div>}
+        {
+          item.text &&
+          <div className="answer">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {item.text}
+            </ReactMarkdown>
+          </div>
+        }
         {item.role === 'assistant' && !item.text && busy && <p className="muted">Working…</p>}
       </article>)}
     </section>

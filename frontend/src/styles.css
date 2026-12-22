@@ -90,7 +90,7 @@ header p,
 }
 
 .answer {
-    white-space: pre-wrap;
+    /* white-space: pre-wrap; */
     line-height: 1.65
 }
 
@@ -178,6 +178,18 @@ header p,
 .footnote {
     text-align: center;
     margin-top: 12px
+}
+
+.answer h2 {
+    margin-bottom: 16px;
+}
+
+.answer ul {
+    margin-bottom: 16px;
+}
+
+.answer p {
+    margin-bottom: 12px;
 }
 
 @media(max-width:600px) {

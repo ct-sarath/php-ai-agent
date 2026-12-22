@@ -76,22 +76,17 @@ try {
         'tools' => $openAiTools,
         'instructions' => 'Use available tools when needed.
 
-            Use report_progress to provide meaningful user-facing progress updates throughout the task.
+            When an MCP tool is needed:
+            - First call report_progress with a short, context-specific title and description.
+            - Wait for the report_progress result.
+            - Then call the required MCP tool.
+            - After receiving the tool result, report another meaningful progress update if needed.
 
-            Report progress at important stages, such as:
-            - Understanding what information is required.
-            - Retrieving information using an available tool.
-            - Reviewing or processing retrieved results.
-            - Preparing the final response.
+            Never claim a tool was used unless it was actually called.
 
-            Generate a short, context-specific title and description for each update.
-            Do not report technical connection or server status.
-            Do not repeat the same progress update.
-            Do not report completion before the corresponding operation is complete.
-
-            Use MCP tools when needed. Never claim a tool was used unless a function call was actually returned.
             Explain results clearly.',
         'reasoning' => ['effort' => $config['reasoning_effort']],
+        'parallel_tool_calls' => false
     ];
 
     //sendEvent('activity', ['title' => 'Asking the AI model', 'description' => 'The model is deciding whether a tool is needed.', 'status' => 'running']);
