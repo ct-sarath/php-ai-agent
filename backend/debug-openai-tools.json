@@ -1,0 +1,130 @@
+[
+    {
+        "type": "function",
+        "name": "calculate_emi",
+        "description": "Calculate monthly EMI, total payment and total interest for a loan.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "principal": {
+                    "type": "number"
+                },
+                "annualInterestRate": {
+                    "type": "number"
+                },
+                "tenureMonths": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "principal",
+                "annualInterestRate",
+                "tenureMonths"
+            ]
+        }
+    },
+    {
+        "type": "function",
+        "name": "calculate_percentage",
+        "description": "Calculate a percentage of a given amount.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "percentage": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "amount",
+                "percentage"
+            ]
+        }
+    },
+    {
+        "type": "function",
+        "name": "calculate_age",
+        "description": "Calculate age using date of birth in YYYY-MM-DD format.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "dateOfBirth": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "dateOfBirth"
+            ]
+        }
+    },
+    {
+        "type": "function",
+        "name": "get_posts",
+        "description": "Fetch all posts from JSONPlaceholder.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        }
+    },
+    {
+        "type": "function",
+        "name": "get_post",
+        "description": "Fetch a particular post using its ID.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "id"
+            ]
+        }
+    },
+    {
+        "type": "function",
+        "name": "get_users",
+        "description": "Fetch all users from JSONPlaceholder.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        }
+    },
+    {
+        "type": "function",
+        "name": "get_user",
+        "description": "Fetch a particular user using their ID.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "id"
+            ]
+        }
+    },
+    {
+        "type": "function",
+        "name": "get_comments",
+        "description": "Fetch comments for a particular post.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "postId": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "postId"
+            ]
+        }
+    }
+]
