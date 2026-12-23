@@ -3,7 +3,7 @@
 An AI assistant using React, Core PHP, OpenAI Responses API and PHP MCP server.
 
 ## Requirements
-- PHP 8.4 with `curl` enabled
+- PHP 8.6.1 with `curl` enabled
 - Node.js LTS and npm
 - Existing `sg-mcp` server running locally
 

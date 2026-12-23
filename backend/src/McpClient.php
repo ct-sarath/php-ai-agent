@@ -38,11 +38,11 @@ class McpClient {
                 return $length;
             },
             CURLOPT_TIMEOUT => 30,
+            CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA,
         ]);
         $raw = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
         if ($raw === false) throw new RuntimeException('MCP connection failed: ' . $error);
         if ($status >= 400) throw new RuntimeException('MCP HTTP error: ' . $status . ' ' . $raw);
         if (!empty($responseHeaders['mcp-session-id'])) $this->sessionId = $responseHeaders['mcp-session-id'];
@@ -74,9 +74,8 @@ class McpClient {
         $headers = ['Authorization: Bearer ' . $this->token, 'Content-Type: application/json', 'Accept: application/json, text/event-stream'];
         if ($this->sessionId) $headers[] = 'Mcp-Session-Id: ' . $this->sessionId;
         $ch = curl_init($this->url);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => json_encode($payload), CURLOPT_TIMEOUT => 20]);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => json_encode($payload), CURLOPT_TIMEOUT => 20, CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]);
         curl_exec($ch);
-        curl_close($ch);
     }
 
     public function listTools(): array {

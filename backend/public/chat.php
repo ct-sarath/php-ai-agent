@@ -1,4 +1,8 @@
 <?php
+// Agent runs chain several OpenAI/MCP calls; each curl call has its own timeout,
+// so don't let PHP's default 30s limit kill the stream midway.
+set_time_limit(0);
+
 require __DIR__ . '/../src/helpers.php';
 $config = loadConfig();
 
@@ -151,8 +155,20 @@ try {
                 continue;
             }
 
-            // Execute MCP tool.
-            $result = $mcp->callTool($call['name'], $args);
+            // Execute MCP tool. A failure is returned to the model as the
+            // tool's output so it can retry or explain, instead of ending the chat.
+            try {
+                $result = $mcp->callTool($call['name'], $args);
+            } catch (Throwable $e) {
+                error_log(
+                    "MCP tool '{$call['name']}' failed: " . $e->getMessage()
+                );
+
+                $result = [
+                    'isError' => true,
+                    'error' => "Tool '{$call['name']}' failed: " . $e->getMessage(),
+                ];
+            }
 
             $toolOutputs[] = [
                 'type' => 'function_call_output',

@@ -38,6 +38,7 @@ function streamOpenAiRequest(string $key, array $payload): array
         ],
         CURLOPT_POSTFIELDS => json_encode($payload),
         CURLOPT_TIMEOUT => 120,
+        CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA,
 
         CURLOPT_WRITEFUNCTION => function ($curl, $chunk) use (
             &$buffer,
@@ -108,7 +109,6 @@ function streamOpenAiRequest(string $key, array $payload): array
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
 
-    curl_close($ch);
 
     if ($result === false) {
         throw new RuntimeException(
