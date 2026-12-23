@@ -2,6 +2,29 @@ import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+function BrainIcon() {
+  return <svg className="brain-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+    <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+    <path className="synapse" d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
+    <path className="synapse" d="M17.599 6.5a3 3 0 0 0 .399-1.375" />
+    <path className="synapse" d="M6.003 5.125A3 3 0 0 0 6.401 6.5" />
+    <path className="synapse" d="M3.477 10.896a4 4 0 0 1 .585-.396" />
+    <path className="synapse" d="M19.938 10.5a4 4 0 0 1 .585.396" />
+    <path className="synapse" d="M6 18a4 4 0 0 1-1.967-.516" />
+    <path className="synapse" d="M19.967 17.484A4 4 0 0 1 18 18" />
+  </svg>;
+}
+
+function ThinkingIndicator({ withBrain }) {
+  return <div className="thinking">
+    {withBrain && <span className="brain-badge active"><BrainIcon /></span>}
+    <span className="thinking-text">Thinking</span>
+    <span className="thinking-dots"><i></i><i></i><i></i></span>
+  </div>;
+}
+
 export default function App() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
@@ -95,14 +118,20 @@ export default function App() {
     <header><div className="logo">AI</div><div><h1>AI Assistant</h1></div></header>
     <section className="conversation">
       {messages.length === 0 && <div className="welcome"><h2>How can I help?</h2><p>Ask a question.</p></div>}
-      {messages.map((item, index) => <article className={`message ${item.role}`} key={index}>
+      {messages.map((item, index) => {
+        const isLive = busy && item.role === 'assistant' && index === messages.length - 1;
+        const isThinking = isLive && !item.text;
+        return <article className={`message ${item.role}`} key={index}>
         <div className="role">{item.role === 'user' ? 'You' : 'Assistant'}</div>
-        {item.activities?.length > 0 && <details className="activities" open={busy && index === messages.length - 1}>
-          <summary>Activity · {item.activities.length} updates</summary>
-          {item.activities.map((activity, i) => <div className="activity" key={i}>
-            <span className={`dot ${activity.status}`}></span>
-            <div><strong>{activity.title}</strong><p>{activity.description}</p></div>
-          </div>)}
+        {item.activities?.length > 0 && <details className="activities" open={isLive}>
+          <summary>{isThinking ? 'Thinking' : 'Thought process'} · {item.activities.length} {item.activities.length === 1 ? 'step' : 'steps'}</summary>
+          {item.activities.map((activity, i) => {
+            const active = isThinking && i === item.activities.length - 1;
+            return <div className={`activity ${active ? 'active' : 'done'}`} key={i}>
+              <span className={`brain-badge ${active ? 'active' : 'done'}`}><BrainIcon /></span>
+              <div><strong>{activity.title}</strong><p>{activity.description}</p></div>
+            </div>;
+          })}
         </details>}
         {
           item.text &&
@@ -112,12 +141,13 @@ export default function App() {
             </ReactMarkdown>
           </div>
         }
-        {item.role === 'assistant' && !item.text && busy && <p className="muted">Working…</p>}
-      </article>)}
+        {isThinking && <ThinkingIndicator withBrain={!item.activities?.length} />}
+      </article>;
+      })}
     </section>
     <form className="composer" onSubmit={sendMessage}>
       <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Ask anything…" rows="2" disabled={busy} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(e); } }} />
-      <button disabled={busy || !message.trim()}>{busy ? 'Working…' : 'Send'}</button>
+      <button disabled={busy || !message.trim()}>{busy ? 'Thinking…' : 'Send'}</button>
     </form>
   </main>;
 }

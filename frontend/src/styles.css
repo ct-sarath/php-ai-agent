@@ -108,9 +108,22 @@ header p,
 }
 
 .activity {
+    position: relative;
     display: flex;
-    gap: 10px;
+    gap: 12px;
     padding: 12px 4px 2px
+}
+
+/* timeline line linking the steps */
+.activity:not(:last-of-type)::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 42px;
+    bottom: -12px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(#c9d8f5, #e7eaf0)
 }
 
 .activity strong {
@@ -123,21 +136,134 @@ header p,
     margin: 4px 0
 }
 
-.dot {
-    width: 9px;
-    height: 9px;
+.activity.done strong {
+    color: #4a5363
+}
+
+/* ---------- brain icon ---------- */
+.brain-badge {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: #98a2b3;
-    margin-top: 4px;
-    flex-shrink: 0
+    flex-shrink: 0;
+    z-index: 1
 }
 
-.dot.completed {
-    background: #16a36a
+.brain-icon {
+    width: 17px;
+    height: 17px
 }
 
-.dot.running {
-    background: #2878e5
+.brain-badge.done {
+    background: #eef2f8;
+    color: #8a96aa
+}
+
+.brain-badge.active {
+    background: linear-gradient(135deg, #e6efff, #f1e8ff);
+    color: #3b6fe0;
+    animation: brain-breathe 1.8s ease-in-out infinite
+}
+
+/* pulsing halo */
+.brain-badge.active::before,
+.brain-badge.active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(91, 120, 246, .45);
+    animation: brain-ripple 1.8s ease-out infinite
+}
+
+.brain-badge.active::after {
+    animation-delay: .9s
+}
+
+/* neurons "firing" */
+.brain-badge.active .synapse {
+    stroke: #8b5cf6;
+    stroke-dasharray: 4 4;
+    animation: brain-fire 1.2s linear infinite
+}
+
+.brain-badge.active .synapse:nth-of-type(odd) {
+    animation-delay: -.6s
+}
+
+@keyframes brain-breathe {
+    0%, 100% { transform: scale(1) }
+    50% { transform: scale(1.08) }
+}
+
+@keyframes brain-ripple {
+    0% { transform: scale(1); opacity: .9 }
+    100% { transform: scale(1.9); opacity: 0 }
+}
+
+@keyframes brain-fire {
+    0% { stroke-dashoffset: 16; opacity: .35 }
+    50% { opacity: 1 }
+    100% { stroke-dashoffset: 0; opacity: .35 }
+}
+
+/* ---------- "Thinking..." label ---------- */
+.thinking {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 4px 4px
+}
+
+.thinking-text {
+    font-size: 13px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #7b8493 0%, #7b8493 35%, #3b6fe0 50%, #8b5cf6 55%, #7b8493 70%, #7b8493 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: thinking-shimmer 2s linear infinite
+}
+
+.thinking-dots {
+    display: inline-flex;
+    gap: 3px
+}
+
+.thinking-dots i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    animation: thinking-bounce 1.2s ease-in-out infinite
+}
+
+.thinking-dots i:nth-child(2) { animation-delay: .15s }
+.thinking-dots i:nth-child(3) { animation-delay: .3s }
+
+@keyframes thinking-shimmer {
+    0% { background-position: 100% 0 }
+    100% { background-position: -150% 0 }
+}
+
+@keyframes thinking-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: .4 }
+    30% { transform: translateY(-4px); opacity: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brain-badge.active,
+    .brain-badge.active::before,
+    .brain-badge.active::after,
+    .brain-badge.active .synapse,
+    .thinking-text,
+    .thinking-dots i {
+        animation: none
+    }
 }
 
 .composer {
