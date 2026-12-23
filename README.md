@@ -8,7 +8,7 @@ A small local chatbot using React, Core PHP, OpenAI Responses API and your exist
 - Your existing `sg-mcp` server running locally
 
 ## 1. Configure backend
-Open `backend/.env.example`, copy it to `backend/.env`, and add:
+`backend/.env`, and add:
 - `OPENAI_API_KEY`
 - `OPENAI_MODEL`
 - `MCP_BEARER_TOKEN`
