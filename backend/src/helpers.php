@@ -20,41 +20,6 @@ function loadConfig(): array {
     ];
 }
 
-function openAiRequest(string $key, array $payload): array {
-    // echo 'openai triggered';
-    $ch = curl_init('https://api.openai.com/v1/responses');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key, 'Content-Type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode($payload),
-        CURLOPT_TIMEOUT => 120,
-    ]);
-    $result = curl_exec($ch);
-    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-    if ($result === false) throw new RuntimeException('OpenAI connection failed: ' . $error);
-    $data = json_decode($result, true);
-    if ($status >= 400) throw new RuntimeException($data['error']['message'] ?? 'OpenAI request failed.');
-    return $data ?? [];
-    // return [
-    //     'id' => 'dummy-response-001',
-    //     'output' => [
-    //         [
-    //             'type' => 'message',
-    //             'role' => 'assistant',
-    //             'content' => [
-    //                 [
-    //                     'type' => 'output_text',
-    //                     'text' => 'Hello! I am your AI assistant. How can I help you today?'
-    //                 ]
-    //             ]
-    //         ]
-    //     ]
-    // ];
-}
-
 function streamOpenAiRequest(string $key, array $payload): array
 {
     $payload['stream'] = true;
