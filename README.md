@@ -13,7 +13,6 @@ A small local chatbot using React, Core PHP, OpenAI Responses API and your exist
 - `OPENAI_MODEL`
 - `MCP_BEARER_TOKEN`
 
-Do not put the OpenAI key in the React app or commit `.env`.
 
 ## 2. Start your existing MCP server
 Start `sg-mcp` exactly as you normally do. This project does not copy or recreate it.
