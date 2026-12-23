@@ -1,6 +1,6 @@
 # PHP AI Chatbot
 
-A small local chatbot using React, Core PHP, OpenAI Responses API and PHP MCP server.
+An AI assistant using React, Core PHP, OpenAI Responses API and PHP MCP server.
 
 ## Requirements
 - PHP 8.4 with `curl` enabled
