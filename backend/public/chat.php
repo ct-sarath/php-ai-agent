@@ -97,7 +97,7 @@ try {
     
     $response = streamOpenAiRequest($config['openai_key'], $request);
 
-    $maxRounds = 10;
+    $maxRounds = 20;
     $round = 0;
 
     while (true) {
