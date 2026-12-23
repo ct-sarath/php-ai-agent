@@ -1,11 +1,11 @@
 # PHP AI Chatbot
 
-A small local chatbot using React, Core PHP, OpenAI Responses API and your existing PHP MCP server.
+A small local chatbot using React, Core PHP, OpenAI Responses API and PHP MCP server.
 
 ## Requirements
-- PHP 8.1+ with `curl` enabled
+- PHP 8.4 with `curl` enabled
 - Node.js LTS and npm
-- Your existing `sg-mcp` server running locally
+- Existing `sg-mcp` server running locally
 
 ## 1. Configure backend
 `backend/.env`, and add:
@@ -15,7 +15,7 @@ A small local chatbot using React, Core PHP, OpenAI Responses API and your exist
 
 
 ## 2. Start your existing MCP server
-Start `sg-mcp` exactly as you normally do. This project does not copy or recreate it.
+Start `sg-mcp`
 
 The default MCP URL is `http://127.0.0.1:8000`.
 
@@ -34,11 +34,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite (normally http://127.0.0.1:5173).
-
 ## Notes
-- The backend first discovers tools from your MCP server, then exposes them to OpenAI as function tools.
+- The backend first discovers tools from MCP server, then exposes them to OpenAI as function tools.
 - OpenAI requests tool execution; PHP performs the actual MCP call locally and sends the result back to OpenAI.
-- Activity blocks are application status messages, not private model reasoning.
-- This is a local development starter. Before production, add user authentication, authorization, rate limits, persistent conversation storage, request limits and stronger error/log handling.
-- MCP Streamable HTTP session behavior can vary by server implementation. If initialization or tool calls fail, check the response headers and MCP protocol version used by your installed `mcp/sdk`.
+- Activity blocks are application status messages.
