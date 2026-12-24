@@ -5,7 +5,16 @@
  * turn so the user can steer the model while it is still working.
  *
  * Events sent to the browser: token, activity, steer, error, done.
+ *
+ * Each session runs in its own OpenSwoole coroutine (see run()). Reader
+ * coroutines push browser messages and OpenAI events into one channel, and
+ * run() handles them one at a time, so the turn state below is never touched
+ * by two coroutines at once. Slow calls (MCP over curl, the OpenAI connect)
+ * pause only this session.
  */
+use OpenSwoole\Coroutine;
+use OpenSwoole\Coroutine\Channel;
+
 class AgentSession
 {
     private const INSTRUCTIONS = 'Use available tools when needed.
@@ -21,6 +30,10 @@ class AgentSession
             Explain results clearly.';
 
     private const MAX_ROUNDS = 20;
+
+    /** @var Channel queue of [source, turn, raw message or null when that socket closed] */
+    private Channel $events;
+    private int $turn = 0;                // tags OpenAI events so a finished turn's are ignored
 
     // State of the current turn (reset by endTurn()).
     private ?WebSocket $openai = null;
@@ -41,41 +54,58 @@ class AgentSession
     {
     }
 
-    /** Sockets the server loop should watch for this session. */
-    public function streams(): array
+    /** Handle this browser connection until it closes. Call inside a coroutine. */
+    public function run(): void
     {
-        return array_filter([$this->browser->stream, $this->openai?->stream]);
-    }
+        $this->events = new Channel(256);
+        $this->listen($this->browser, 'browser', 0);
 
-    public function isClosed(): bool
-    {
-        return $this->browser->closed;
-    }
+        while (true) {
+            [$source, $turn, $raw] = $this->events->pop();
 
-    public function onReadable($stream): void
-    {
-        try {
-            if ($stream === $this->browser->stream) {
-                foreach ($this->browser->read() as $raw) {
-                    $this->onBrowserMessage(json_decode($raw, true) ?? []);
+            if ($source === 'browser') {
+                if ($raw === null) {
+                    break;      // the browser went away
                 }
-                if ($this->browser->closed) {
-                    $this->endTurn();
-                }
-                return;
+                $this->handle(fn() => $this->onBrowserMessage(json_decode($raw, true) ?? []));
+                continue;
             }
 
-            if ($this->openai && $stream === $this->openai->stream) {
-                foreach ($this->openai->read() as $raw) {
-                    $this->onOpenAiEvent(json_decode($raw, true) ?? []);
-                    if (!$this->openai) {
-                        return;     // the turn ended while handling this event
-                    }
-                }
-                if ($this->openai->closed) {
+            if ($turn !== $this->turn || !$this->openai) {
+                continue;       // left over from a turn that already ended
+            }
+            $this->handle(function () use ($raw) {
+                if ($raw === null) {
                     throw new RuntimeException('The connection to OpenAI was closed.');
                 }
+                $this->onOpenAiEvent(json_decode($raw, true) ?? []);
+            });
+        }
+
+        $this->endTurn();
+        $this->events->close();     // readers still pushing give up instead of waiting
+        $this->browser->close();
+    }
+
+    /** Start a coroutine that forwards a socket's messages to run(). */
+    private function listen(WebSocket $socket, string $source, int $turn): void
+    {
+        Coroutine::create(function () use ($socket, $source, $turn) {
+            while (!$socket->closed) {
+                foreach ($socket->read() as $raw) {
+                    if (!$this->events->push([$source, $turn, $raw])) {
+                        return;     // session finished
+                    }
+                }
             }
+            $this->events->push([$source, $turn, null]);
+        });
+    }
+
+    private function handle(callable $handler): void
+    {
+        try {
+            $handler();
         } catch (Throwable $e) {
             $this->send('error', ['message' => $e->getMessage()]);
             $this->endTurn();
@@ -125,6 +155,7 @@ class AgentSession
         $this->openai = WebSocket::connect($this->config['openai_ws_url'], [
             'Authorization: Bearer ' . $this->config['openai_key'],
         ]);
+        $this->listen($this->openai, 'openai', ++$this->turn);
 
         $this->createResponse([['role' => 'user', 'content' => $message]]);
     }

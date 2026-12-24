@@ -5,7 +5,13 @@
  * Used for both links:
  *  - browser <-> PHP   (server side, created with accept())
  *  - PHP <-> OpenAI    (client side, created with connect())
+ *
+ * Runs under OpenSwoole's runtime hooks: fread/fwrite on the stream pause only
+ * the calling coroutine. One coroutine reads (read()), others may write, so
+ * writes take a lock and close() leaves the final fclose() to the reader.
  */
+use OpenSwoole\Coroutine\Channel;
+
 class WebSocket
 {
     public bool $closed = false;
@@ -13,6 +19,8 @@ class WebSocket
 
     private string $buffer = '';
     private string $fragments = '';
+    private bool $reading = false;        // a coroutine is waiting in fread()
+    private ?Channel $writeLock = null;   // one frame written at a time
 
     /** @param resource $stream */
     private function __construct(public $stream, private bool $isClient)
@@ -38,7 +46,6 @@ class WebSocket
         $socket = new self($stream, false);
         $socket->path = explode(' ', $request['head'])[1] ?? '';
         $socket->buffer = $request['rest'];
-        stream_set_blocking($stream, false);
         return $socket;
     }
 
@@ -82,20 +89,72 @@ class WebSocket
 
         $socket = new self($stream, true);
         $socket->buffer = $response['rest'];
-        stream_set_blocking($stream, false);
         return $socket;
     }
 
-    /** Read whatever has arrived and return the complete text messages. */
+    /**
+     * Wait for data (pausing only this coroutine) and return the complete
+     * text messages it finished. Returns [] on a read timeout; keep calling
+     * until $closed is true.
+     */
     public function read(): array
     {
-        while (($chunk = @fread($this->stream, 65536)) !== false && $chunk !== '') {
-            $this->buffer .= $chunk;
-        }
-        if (feof($this->stream)) {
-            $this->closed = true;
+        // Frames that arrived together with the HTTP handshake need no wait.
+        $messages = $this->closed ? [] : $this->takeMessages();
+
+        if (!$messages && !$this->closed) {
+            $this->reading = true;
+            $chunk = @fread($this->stream, 65536);
+            $this->reading = false;
+
+            if (is_string($chunk) && $chunk !== '') {
+                $this->buffer .= $chunk;
+                $messages = $this->closed ? [] : $this->takeMessages();
+            } elseif ($chunk === false || feof($this->stream)) {
+                $this->closed = true;   // peer went away; '' without EOF is a timeout
+            }
         }
 
+        if ($this->closed) {
+            $this->release();   // the reader owns the final fclose()
+        }
+        return $messages;
+    }
+
+    public function sendJson(array $data): void
+    {
+        $this->sendFrame(0x1, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Send a close frame and end the connection. Safe to call from any
+     * coroutine: if another one is waiting in read(), the socket is shut down
+     * to wake it, and that reader closes the stream.
+     */
+    public function close(): void
+    {
+        $this->sendFrame(0x8, '');   // no-op if the peer already went away
+        $this->closed = true;
+        if (!is_resource($this->stream)) {
+            return;
+        }
+        if ($this->reading) {
+            @stream_socket_shutdown($this->stream, STREAM_SHUT_RDWR);
+        } else {
+            $this->release();
+        }
+    }
+
+    private function release(): void
+    {
+        if (is_resource($this->stream)) {
+            fclose($this->stream);
+        }
+    }
+
+    /** Parse buffered frames, answer pings, and return finished messages. */
+    private function takeMessages(): array
+    {
         $messages = [];
         while (($frame = $this->nextFrame()) !== null) {
             [$final, $opcode, $payload] = $frame;
@@ -122,20 +181,6 @@ class WebSocket
         return $messages;
     }
 
-    public function sendJson(array $data): void
-    {
-        $this->sendFrame(0x1, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-    }
-
-    public function close(): void
-    {
-        $this->sendFrame(0x8, '');   // no-op if the peer already went away
-        $this->closed = true;
-        if (is_resource($this->stream)) {
-            fclose($this->stream);
-        }
-    }
-
     private function sendFrame(int $opcode, string $payload): void
     {
         if ($this->closed) {
@@ -160,17 +205,24 @@ class WebSocket
             $payload ^= str_repeat($mask, intdiv($size + 3, 4));
         }
 
-        $data = $frame . $payload;
-        while ($data !== '') {
-            $written = @fwrite($this->stream, $data);
-            if ($written === false || ($written === 0 && feof($this->stream))) {
-                $this->closed = true;
-                return;
+        // Several coroutines may send on one socket (e.g. a pong from the
+        // reader while the session streams tokens): write one frame at a time.
+        $this->writeLock ??= new Channel(1);
+        $this->writeLock->push(true);
+        try {
+            $data = $frame . $payload;
+            while ($data !== '' && !$this->closed) {
+                // A hooked fwrite() waits for buffer space, so 0 or false
+                // means the write timed out or the peer went away.
+                $written = @fwrite($this->stream, $data);
+                if (!$written) {
+                    $this->closed = true;
+                    break;
+                }
+                $data = substr($data, $written);
             }
-            if ($written === 0) {
-                usleep(1000);   // socket buffer full, try again shortly
-            }
-            $data = substr($data, $written);
+        } finally {
+            $this->writeLock->pop();
         }
     }
 

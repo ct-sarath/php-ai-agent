@@ -1,0 +1,17 @@
+# Run the agent backend:  docker compose up --build   (from the backend folder)
+# Secrets stay in backend/.env, which is mounted with the code, not baked in.
+services:
+  agent:
+    build: .
+    init: true                      # forwards Ctrl+C / docker stop to PHP
+    ports:
+      - "127.0.0.1:8001:8001"       # the Vite dev server proxies /api here
+    volumes:
+      - ./:/app                     # code changes need only a restart
+    environment:
+      SERVER_ADDRESS: 0.0.0.0:8001
+      # The MCP server runs on the host, not in this container.
+      MCP_URL: ${DOCKER_MCP_URL:-http://host.docker.internal:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
